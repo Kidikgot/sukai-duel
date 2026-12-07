@@ -7892,7 +7892,7 @@ button { font-family: inherit; }
 (function (root) {
   'use strict';
   const WX = (root.WX = root.WX || {});
-  WX.BUILD = '2026-12-04.1436';
+  WX.BUILD = '2026-12-04.1437';
 
   WX.CONST = {
     W: 11,
@@ -41495,7 +41495,7 @@ const ROSTER_CLASS = {
     if (u.diavoloBlindPending) chips.push(['血障目 · 下次攻击-50%', 'debuff']);
     if (u.armorBreakUntil >= (UI.game ? UI.game.round : 0)) chips.push(['破甲', 'debuff']);
     if (u.counterStance) chips.push(['防反', 'special']);
-    if ((u.bazettCounterUntil || 0) >= g.round) chips.push(['防反 1T', 'special']);
+    if ((u.bazettCounterUntil || 0) >= (UI.game ? UI.game.round : 0)) chips.push(['防反 1T', 'special']);
     if (u.liEvadeUntil > (UI.game ? UI.game.round : 0)) chips.push(['闪避+50%', 'buff']);
     if (u.painCombo > 0) chips.push(['万象天引 ' + u.painCombo + '/3', 'special']);
     if (u.moonRoyal > 0) chips.push(['月之王权 ×' + u.moonRoyal, 'special']);
