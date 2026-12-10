@@ -91,9 +91,9 @@ button { font-family: inherit; }
 #board {
   position: relative;
   width: 100%;
-  max-width: 1100px;
-  width: min(100%, max(320px, calc((100vh - 170px) * 11 / 7)));
-  aspect-ratio: 11 / 7;
+  max-width: 1180px;
+  width: min(100%, max(320px, calc((100vh - 170px) * var(--board-w, 11) / var(--board-h, 7))));
+  aspect-ratio: var(--board-w, 11) / var(--board-h, 7);
   border-radius: 16px;
   border: 1px solid rgba(232, 196, 106, .18);
   background:
@@ -102,6 +102,40 @@ button { font-family: inherit; }
   box-shadow: inset 0 0 80px rgba(0, 0, 0, .65), 0 24px 70px rgba(0, 0, 0, .5);
   overflow: visible;
   user-select: none;
+}
+#board.board-large .unit .disc { font-size: clamp(11px, 1.55vw, 20px); }
+#board.board-large .unit .uname { font-size: 9px; }
+#board.board-large .unit .hp-txt { font-size: 8.5px; }
+.token.assassin-target .disc {
+  box-shadow: 0 0 0 2.5px #ff4766, 0 0 18px rgba(255, 71, 102, .95) !important;
+  animation: assassinPulse 1.3s ease-in-out infinite;
+}
+@keyframes assassinPulse {
+  0%, 100% { box-shadow: 0 0 0 2.5px #ff4766, 0 0 14px rgba(255, 71, 102, .8); }
+  50% { box-shadow: 0 0 0 4px #ff7b92, 0 0 26px rgba(255, 71, 102, 1); }
+}
+.cell.grail-cell {
+  background: radial-gradient(circle, rgba(255, 224, 118, .48) 0%, rgba(218, 152, 34, .24) 64%, rgba(16, 20, 32, .35) 100%) !important;
+  box-shadow: inset 0 0 0 2px rgba(255, 218, 102, .95), 0 0 18px rgba(255, 208, 72, .75);
+}
+.cell.grail-cell::after {
+  content: '🏆';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 2.2vw, 28px);
+  filter: drop-shadow(0 0 10px rgba(255, 224, 102, .95));
+  pointer-events: none;
+}
+.token.grail-holder .disc {
+  box-shadow: 0 0 0 3px #ffd85c, 0 0 22px rgba(255, 216, 92, .98) !important;
+  animation: grailCrownPulse 1.2s ease-in-out infinite;
+}
+@keyframes grailCrownPulse {
+  0%, 100% { box-shadow: 0 0 0 3px #ffd85c, 0 0 16px rgba(255, 216, 92, .85); }
+  50% { box-shadow: 0 0 0 4.5px #fff1a8, 0 0 30px rgba(255, 224, 110, 1); }
 }
 
 /* 棋盘格 */
@@ -8798,6 +8832,9 @@ button { font-family: inherit; }
       <button class="mode-chip" data-mode="clone">克隆 4v4</button>
       <button class="mode-chip" data-mode="dual">双角色圣杯战争</button>
       <button class="mode-chip" data-mode="ffa">单角色圣杯战争</button>
+      <button class="mode-chip" data-mode="masterGrail">御主圣杯战争</button>
+      <button class="mode-chip" data-mode="assassin">暗杀契约</button>
+      <button class="mode-chip" data-mode="grailEscape">圣杯逃杀</button>
       <button class="mode-chip" data-mode="rogue">远征 Demo</button>
     </div>
 
@@ -8983,7 +9020,7 @@ button { font-family: inherit; }
 (function (root) {
   'use strict';
   const WX = (root.WX = root.WX || {});
-  WX.BUILD = '2026-12-04.1512';
+  WX.BUILD = '2026-12-04.1515';
 
   WX.CONST = {
     W: 11,
@@ -9188,7 +9225,7 @@ button { font-family: inherit; }
     mlynar: {
       key: 'mlynar', name: '玛恩纳·临光', short: '玛', role: '隐忍 · 荣光', color: '#e8c76a',
       title: '临光家督',
-      hp: 1, melee: 0.5,
+      hp: 1.5, melee: 0.5,
       passive: '隐忍之剑：每有 1 轮未造成伤害，下一次造成伤害时额外造成等量轮数的真伤；触发后计数清零。若追加伤害 >3，则该次追加伤害无视防御强化。',
       quote: '我仍然，听得见那声叹息...',
       skills: [{
@@ -12824,7 +12861,7 @@ button { font-family: inherit; }
 
   WX.RULINGS = [
     ['生命值', '图鉴未给出生命值。本实现对照原作：多数单位最大生命 1；库丘林·狂阶、叛律者·贝纳尔、癌 1.5；怪异树木、健身教练 2；白胡子 1；冰戟 1 血 + 初始 1.5 盾（上限 1.5）；两仪式、鲨鱼牙套、鱼刀、山中老人 1；哨卫、刀盾 1.5；刀盾元宝变身刀盾后 2。倒地起身恢复最大生命的一半（1 → 0.5，1.5 → 0.75，2 → 1）。'],
-    ['距离与相邻', '棋盘 11×7，坐标以左上为 (1,1)。相邻包含斜角（切比雪夫距离 1）；射程 3、射程 4 与射程 8 同样按切比雪夫距离计算。'],
+    ['距离与相邻', '1v1/2v2 为 11×7 棋盘，3v3 与圣杯混战自动扩大为 13×9 棋盘，坐标以左上为 (1,1)。相邻包含斜角（切比雪夫距离 1）；射程 3、射程 4 与射程 8 同样按切比雪夫距离计算。'],
     ['移动', '一次行动可瞬移到任意空格（商店格不可通行、不可停留）；没有移动力限制。'],
     ['强制击倒', '属于特殊伤害类型，不属于异常状态；对已倒地目标直接击杀，与普通伤害一致；免疫负面效果、免疫倒地、无视负面等能力不能阻挡强制击倒。无视护盾、格挡、防御、减伤、锁血等防御强化，可以直接打爆载具；无倒地阶段的单位会被直接杀死；赫拉克勒斯在十二试炼未清空时改为累计 3 次试炼，清空后被强制击倒直接死亡；无敌目标不会被击倒。'],
     ['穿透', '只有技能描述中明确写有“穿透”才生效：远程攻击或突刺类技能在命中远处主目标的同时，额外命中施法者邻近的其他敌人；若主目标本身就在邻近范围，不重复结算两次。'],
@@ -18729,6 +18766,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.rulerForcedNextQueue = null;
       this.pendingRulerCards = null;
       this.pendingVoidReact = null;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
       this.sakuraMud = [];
       this.barriers = [];
     }
@@ -19030,6 +19070,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       if (u && u.witchPair && u.witchHouseX >= 0) {
         const radius = (u.witchZoneRadius || 1) + (u.witchWheeled ? 1 : 0);
         cells = cells.filter(c => this.distXY(c, u.witchHouseX, u.witchHouseY) <= radius);
+      }
+      if (u && this.isGrailHolder(u)) {
+        cells = cells.filter(c => this.distXY(u, c.x, c.y) <= 2);
       }
       return cells;
     }
@@ -19474,7 +19517,22 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       });
     }
 
+    applyBoardSize(large) {
+      if (large) {
+        C.W = 13;
+        C.H = 9;
+        C.SHOPS = [{ x: 5, y: 4 }, { x: 7, y: 4 }];
+      } else {
+        C.W = 11;
+        C.H = 7;
+        C.SHOPS = [{ x: 4, y: 3 }, { x: 6, y: 3 }];
+      }
+      this.boardW = C.W;
+      this.boardH = C.H;
+    }
+
     setupFFA(entries, kind) {
+      this.applyBoardSize(true);
       this._startSetup = {
         kind: 'ffa',
         ffaKind: kind || 'dual',
@@ -19525,6 +19583,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.rulerForcedNextQueue = null;
       this.pendingRulerCards = null;
       this.pendingVoidReact = null;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
       this.barriers = [];
       this.johnnyMarks = [];
       this.mfZones = [];
@@ -19533,22 +19594,37 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.usedSkills = new Map();
       this.toukoMaterialSold = false;
       this.ffa = true;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
 
-      const anchors = [[1, 1], [9, 1], [1, 5], [9, 5], [5, 0], [5, 6], [5, 3]];
-      // 玩家固定是 entries[0]：从七个出生点中随机取一个，其余六点按顺序分给 AI。
+      const midX = Math.floor(C.W / 2), midY = Math.floor(C.H / 2);
+      const anchors = this.ffaKind === 'grailEscape'
+        ? [[1, 1], [C.W - 2, 1], [1, C.H - 2], [C.W - 2, C.H - 2], [midX, 0], [midX, C.H - 1]]
+        : [[1, 1], [C.W - 2, 1], [1, C.H - 2], [C.W - 2, C.H - 2], [midX, 0], [midX, C.H - 1], [midX, midY]];
+      // 玩家固定是 entries[0]：从出生点中随机取一个，其余按顺序分给 AI。
       const playerAnchorIndex = Math.floor(this.rng() * anchors.length);
       const playerAnchor = anchors.splice(playerAnchorIndex, 1)[0];
       const orderedAnchors = [playerAnchor].concat(anchors);
       const shops = new Set(C.SHOPS.map(s => s.x + ',' + s.y));
       const occupied = new Set();
       const teams = ['left', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
-      entries.slice(0, 7).forEach((entry, i) => {
+      const maxEntries = this.ffaKind === 'grailEscape' ? 6 : 7;
+      entries.slice(0, maxEntries).forEach((entry, i) => {
         if (!entry) return;
         const keys = Array.isArray(entry) ? entry : [entry];
         if (!keys.length || !WX.UNITS[keys[0]]) return;
         let u;
-        if (keys.length === 1) u = this.makeUnit(keys[0], teams[i]);
-        else {
+        if (this.ffaKind === 'masterGrail') {
+          const masterKey = keys[0];
+          const servantKey = (keys[1] && WX.UNITS[keys[1]]) ? keys[1] : keys[0];
+          u = this.makeUnit(servantKey, teams[i]);
+          u.grailRole = 'servant';
+          u.grailMasterKey = masterKey;
+          this.masterReserves[teams[i]] = { masterKey, servantKey, deployed: false };
+        } else if (keys.length === 1) {
+          u = this.makeUnit(keys[0], teams[i]);
+        } else {
           const [a, b] = keys;
           if (!WX.UNITS[b] || a === b) return;
           u = this.makeFusionUnit([a, b], teams[i]);
@@ -19570,7 +19646,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.initWitchPairs();
       this.initAlcides();
 
-      if (this.ffaKind === 'single') {
+      if (this.ffaKind === 'single' || this.ffaKind === 'masterGrail' || this.ffaKind === 'assassin' || this.ffaKind === 'grailEscape') {
         this.units.filter(u => u.key === 'touko').forEach(main => {
           main.toukoMain = true;
           main.stealth = 99;
@@ -19650,8 +19726,19 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
         });
       });
 
-      this.log((this.ffaKind === 'single' ? '单角色圣杯战争' : '双角色圣杯战争') +
-        '开始：每名参战者各自为战，最后存活者获胜。', 'system');
+      if (this.ffaKind === 'assassin') {
+        this.initAssassinChain();
+      } else if (this.ffaKind === 'grailEscape') {
+        this.initGrailEscape();
+      }
+      const ffaTitle = this.ffaKind === 'grailEscape'
+        ? '圣杯逃杀开始（6 人 · 13×9）：棋盘正中心刷新 1 座「圣杯」！持杯者单次移动限 2 格、无法隐身/放逐但每回合必进队列；累计持杯度过 5 个完整轮次或最后存活者直接获胜！'
+        : (this.ffaKind === 'assassin'
+          ? '暗杀契约开始：7 名参战者已暗中结成闭环猎杀链！击杀指定目标 +2 分（满血清负刷 CD 并接管下环），反杀攻击过自己的猎人 +1 分，盲杀路人 +0.5 分；率先 5 分或最后存活者获胜！'
+          : (this.ffaKind === 'masterGrail'
+            ? '御主圣杯战争开始：每方由从者首发登场，从者战败后御主立即接力参战，最后存活者获胜。'
+            : (this.ffaKind === 'single' ? '单角色圣杯战争' : '双角色圣杯战争') + '开始：每名参战者各自为战，最后存活者获胜。'));
+      this.log(ffaTitle, 'system');
       this.kawajiriInitialSnapshot = this.units.map(u => ({
         id: u.id, key: u.key, team: u.team, x: u.x, y: u.y,
         hp: u.hp, maxHp: u.maxHp
@@ -19674,6 +19761,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
 
     setup(leftKeys, rightKeys, opts) {
       opts = opts || {};
+      this.applyBoardSize(Math.max(leftKeys.length, rightKeys.length) >= 3);
       this.deferStart = !!opts.deferStart;
       this.battleStartHooksDone = false;
       this._startSetup = { kind: 'normal', left: leftKeys.slice(), right: rightKeys.slice() };
@@ -19711,6 +19799,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.usedSkills = new Map();
       this.toukoMaterialSold = false;
       this.ffa = false;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
       this.initialTeamSizes = { left: leftKeys.length, right: rightKeys.length };
 
       const occupied = new Set();
@@ -19800,7 +19891,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
         return;
       }
 
-      this.log('战斗开始。双方在 11×7 战场两侧就位。', 'system');
+      this.log(`战斗开始。双方在 ${C.W}×${C.H} 战场两侧就位。`, 'system');
       if (this.beforeStartRound) this.beforeStartRound(this);
       if (!this.deferStart) this.startRound();
     }
@@ -19836,7 +19927,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       if (this.resolveInitialAokiji()) { this.emit(); return { ok: true }; }
       if (this.resolveInitialFujitora()) { this.emit(); return { ok: true }; }
       if (this.resolveInitialLogos()) { this.emit(); return { ok: true }; }
-      this.log('战斗开始。双方在 11×7 战场两侧就位。', 'system');
+      this.log(`战斗开始。双方在 ${C.W}×${C.H} 战场两侧就位。`, 'system');
       this.emit();
       this.startRound();
       return { ok: true };
@@ -19875,7 +19966,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.log(`${u.name} 的人生一掷：开局无期限禁锢 ${t.name}`, 'skill');
       if (this.resolveInitialFujitora()) { this.emit(); return { ok: true }; }
       if (this.resolveInitialLogos()) { this.emit(); return { ok: true }; }
-      this.log('战斗开始。双方在 11×7 战场两侧就位。', 'system');
+      this.log(`战斗开始。双方在 ${C.W}×${C.H} 战场两侧就位。`, 'system');
       this.emit();
       this.startRound();
       return { ok: true };
@@ -19933,7 +20024,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       u.flags.logosInitialDone = true;
       this.log(`${u.name} 选择语汇演化：${id === 'logosDecree' ? '殁亡' : id === 'logosRanged' ? '提喻' : '延异视阈'}`, 'buff');
       if (this.resolveInitialLogos()) { this.emit(); return { ok: true }; }
-      this.log('战斗开始。双方在 11×7 战场两侧就位。', 'system');
+      this.log(`战斗开始。双方在 ${C.W}×${C.H} 战场两侧就位。`, 'system');
       this.emit();
       this.startRound();
       return { ok: true };
@@ -20476,6 +20567,16 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
         });
         if (added.length) this.log(`皇家纸牌生效：${added.join('、')} 本回合强制进入行动队列！`, 'buff');
       }
+      if (this.grailEscape && this.grailEscape.holderId) {
+        const gh = alive.find(x => x.id === this.grailEscape.holderId);
+        if (gh) {
+          gh.stealth = 0; gh.stealthUntil = 0;
+          if (!drawn.includes(gh)) {
+            drawn.push(gh);
+            this.log(`👑 圣杯持有者 ${gh.name} 本回合必定进入行动队列！`, 'buff');
+          }
+        }
+      }
       const downed = drawn.filter(u => u.downed);
       const normal = drawn.filter(u => !u.downed);
       if (this.ffa) {
@@ -20577,6 +20678,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
     }
 
     isExiled(u) {
+      if (this.isGrailHolder && this.isGrailHolder(u)) return false;
       return !!(u && (u.exiledUntil > this.round || u.supermanOrbit || (u.key === 'tobirama' && (u.tobiramaWhirlTurns || 0) > 0)));
     }
 
@@ -20795,6 +20897,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.units.forEach(x => this.checkAlcidesBelt(x));
       this.units.forEach(z => this.updateStealthFor(z));
       this.checkShanksAura();
+      this.grailEscapeCheckPickup(u);
       return { ok: true };
     }
 
@@ -22363,7 +22466,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
           if (nx >= 0 && nx < C.W && ny >= 0 && ny < C.H && !this.isShop(nx, ny) &&
               !this.units.some(o => o !== u && !o.dead && !o.removed && o.x === nx && o.y === ny)) openDeg++;
         }
-        const centerBias = -0.14 * (Math.abs(cx - 5) + Math.abs(cy - 3));
+        const centerBias = -0.14 * (Math.abs(cx - (C.W - 1) / 2) + Math.abs(cy - (C.H - 1) / 2));
         if (auraActive) {
           const in2 = foes.filter(e => this.distXY({ x: cx, y: cy }, e.x, e.y) <= 2).length;
           return in2 * 14 - minAll * 1.5 + openDeg * 0.35 + centerBias;
@@ -23266,6 +23369,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
         }
       });
       this.log(`${u.name} 轰出【拳骨陨石】：炸毁 ${created.length} 格为永久塌陷（全场共 ${(this.collapsedCells || []).length}/18 格），波及 ${inAreaUnits.length} 名单位！`, 'skill');
+      this.grailEscapeEnsureSafeCell('拳骨陨石');
       return { ok: true, area, created: created.length };
     }
 
@@ -23324,6 +23428,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.rulerForcedNextQueue = null;
       this.pendingRulerCards = null;
       this.pendingVoidReact = null;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
       if (!u || u.dead || u.removed) { this.emit(); return this.err('单位无效'); }
       const res = this.garpExecuteTilt(u, dir);
       if (res && res.error) { this.emit(); return res; }
@@ -23344,6 +23451,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.rulerForcedNextQueue = null;
       this.pendingRulerCards = null;
       this.pendingVoidReact = null;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
       this.emit();
       return { ok: true, cancelled: true };
     }
@@ -23409,7 +23519,8 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
         const spot = this.garpNearestOpenCell(x, x.x, x.y);
         if (spot) this.relocate(x, spot.x, spot.y);
       });
-      this.log(`${u.name} 发动限定技【海底坠落】：棋盘最外一圈化为虚空（压缩为 9×5）！敌方全体受 0.5 真伤${removedNames.length ? `，最外圈敌人 ${removedNames.join('、')} 被直接移除` : ''}！`, 'skill');
+      this.log(`${u.name} 发动限定技【海底坠落】：棋盘最外一圈化为虚空（压缩为 ${C.W - 2}×${C.H - 2}）！敌方全体受 0.5 真伤${removedNames.length ? `，最外圈敌人 ${removedNames.join('、')} 被直接移除` : ''}！`, 'skill');
+      this.grailEscapeEnsureSafeCell('海底坠落');
       this.float(u, '海底坠落!', 'buff');
       return { ok: true, removed: removedNames.length };
     }
@@ -23918,6 +24029,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       const p = this.pendingVoidReact;
       if (!p) return this.err('没有待响应的阴·阳鱼反应');
       this.pendingVoidReact = null;
+      this.masterReserves = {};
+      this.assassinState = null;
+      this.grailEscape = null;
       const sv = this.getUnit(p.svId), actor = this.getUnit(p.actorId);
       if (take && sv && !sv.dead && !sv.removed && actor && !actor.dead && !actor.removed && (sv.voidStacks || 0) >= 1) {
         return this.voidExecuteYinYangCancel(sv, actor, p.kind, p.payload);
@@ -29176,6 +29290,7 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.resolveCalmTezScaleEndRound();
       this.rulerEndRoundChips();
       this.voidEndRoundStacks();
+      this.grailEscapeEndRound();
       this.flushYoungWbDeferred();
       this.settleVictory();
       if (this.over) return;
@@ -29375,10 +29490,294 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       this.finalizeVictory();
     }
 
+    initAssassinChain() {
+      const alive = this.units.filter(u => u && !u.dead && !u.removed && !u.summon);
+      const order = alive.slice();
+      for (let i = order.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      const targets = {};
+      const scores = {};
+      const huntersAttacked = {};
+      order.forEach((u, i) => {
+        const next = order[(i + 1) % order.length];
+        if (next && next.id !== u.id) targets[u.id] = next.id;
+        scores[u.team] = 0;
+        huntersAttacked[u.id] = new Set();
+      });
+      this.assassinState = { targets, scores, huntersAttacked, goalScore: 5 };
+      const playerUnit = alive.find(u => u.team === 'left');
+      if (playerUnit && targets[playerUnit.id]) {
+        const pt = this.getUnit(targets[playerUnit.id]);
+        if (pt) this.log(`【秘密契约】你的指定暗杀目标是：${pt.name}！`, 'skill');
+      }
+    }
+
+    assassinTargetOf(u) {
+      if (!this.ffa || this.ffaKind !== 'assassin' || !this.assassinState || !u) return null;
+      const tid = this.assassinState.targets[u.id];
+      if (!tid) return null;
+      const t = this.getUnit(tid);
+      return (t && !t.dead && !t.removed) ? t : null;
+    }
+
+    assassinScoreOf(uOrTeam) {
+      if (!this.assassinState) return 0;
+      const tm = typeof uOrTeam === 'string' ? uOrTeam : (uOrTeam && uOrTeam.team);
+      return (tm && this.assassinState.scores[tm]) || 0;
+    }
+
+    assassinHasAttacked(attackerId, victimId) {
+      if (!this.assassinState || !attackerId || !victimId) return false;
+      const set = this.assassinState.huntersAttacked[victimId];
+      return !!(set && set.has(attackerId));
+    }
+
+    assassinNoteAttack(src, tgt) {
+      if (!this.ffa || this.ffaKind !== 'assassin' || !this.assassinState) return;
+      if (!src || !tgt || src.team === tgt.team || src.summon || tgt.summon) return;
+      if (!this.assassinState.huntersAttacked[tgt.id]) this.assassinState.huntersAttacked[tgt.id] = new Set();
+      this.assassinState.huntersAttacked[tgt.id].add(src.id);
+    }
+
+    assassinResolveNextTarget(holderId, startTargetId) {
+      const st = this.assassinState;
+      if (!st) return null;
+      let curId = startTargetId;
+      const seen = new Set([holderId]);
+      for (let hop = 0; hop < 12 && curId; hop++) {
+        if (seen.has(curId)) break;
+        seen.add(curId);
+        const cand = this.getUnit(curId);
+        if (cand && !cand.dead && !cand.removed && !cand.summon && cand.id !== holderId) {
+          return cand.id;
+        }
+        curId = st.targets[curId];
+      }
+      const fallback = this.units.find(x => x && !x.dead && !x.removed && !x.summon && x.id !== holderId);
+      return fallback ? fallback.id : null;
+    }
+
+    assassinOnUnitDefeated(t, src) {
+      if (!this.ffa || this.ffaKind !== 'assassin' || !this.assassinState || !t || t.summon) return;
+      const st = this.assassinState;
+      const oldNextId = st.targets[t.id] || null;
+      let killer = src;
+      if (killer && killer.summon && killer.puppetOwner) killer = this.getUnit(killer.puppetOwner) || killer;
+      let tookContract = false;
+      if (killer && !killer.dead && !killer.removed && killer.team !== t.team) {
+        const isContractTarget = st.targets[killer.id] === t.id;
+        const isHunterCounter = !isContractTarget && st.targets[t.id] === killer.id && this.assassinHasAttacked(t.id, killer.id);
+        let gain = 0.5;
+        let kindLabel = '盲杀路人';
+        if (isContractTarget) {
+          gain = 2;
+          kindLabel = '契约暗杀';
+          tookContract = true;
+        } else if (isHunterCounter) {
+          gain = 1;
+          kindLabel = '反杀猎人';
+        }
+        st.scores[killer.team] = r2((st.scores[killer.team] || 0) + gain);
+        const total = st.scores[killer.team];
+        if (isContractTarget) {
+          this.voidCleanse(killer);
+          if (killer.downed) { killer.downed = false; killer.standingDown = false; }
+          killer.hp = killer.maxHp || 1;
+          if (killer.cds) {
+            Object.keys(killer.cds).forEach(k => { killer.cds[k] = 0; });
+          }
+          const nextId = this.assassinResolveNextTarget(killer.id, oldNextId);
+          st.targets[killer.id] = nextId;
+          const nextU = nextId ? this.getUnit(nextId) : null;
+          this.log(`【契约达成】${killer.name} 击杀指定目标 ${t.name}！+${gain} 分（当前 ${total}/${st.goalScore}），立刻回满生命、清负并重置全技能 CD！`, 'kill');
+          if (killer.team === 'left' && nextU) {
+            this.log(`【新契约目标】你接管了下一环目标：${nextU.name}！`, 'skill');
+          }
+          this.float(killer, `契约 +2分 (${total}/${st.goalScore})`, 'buff');
+        } else {
+          this.log(`【${kindLabel}】${killer.name} 击杀 ${t.name}，获得 +${gain} 分（当前 ${total}/${st.goalScore}）！`, 'kill');
+          this.float(killer, `${kindLabel} +${gain}分`, 'buff');
+        }
+        if (total >= st.goalScore && !this.over) {
+          this.finishVictory(killer.team, `${killer.name} 率先拿到 ${total} 分，完成暗杀契约获胜！`);
+          return;
+        }
+      }
+      // 修复其他所有以 t 为目标的存活猎人，防止猎杀链断裂
+      delete st.targets[t.id];
+      Object.keys(st.targets).forEach(hid => {
+        if (st.targets[hid] === t.id) {
+          const holder = this.getUnit(hid);
+          if (!holder || holder.dead || holder.removed) { delete st.targets[hid]; return; }
+          const nextId = this.assassinResolveNextTarget(hid, oldNextId);
+          st.targets[hid] = nextId;
+          if (holder.team === 'left' && nextId && !tookContract) {
+            const nu = this.getUnit(nextId);
+            if (nu) this.log(`【契约刷新】原目标 ${t.name} 已退场，你的新指定目标变更为：${nu.name}！`, 'skill');
+          }
+        }
+      });
+    }
+
+    initGrailEscape() {
+      const cx = Math.floor(C.W / 2), cy = Math.floor(C.H / 2);
+      const holdRounds = {};
+      this.units.forEach(u => { if (u && u.team) holdRounds[u.team] = 0; });
+      this.grailEscape = { x: cx, y: cy, holderId: null, pickedRound: 0, holdRounds, goalRounds: 5 };
+      this.log(`🏆 「圣杯」已刷新于棋盘正中心 (${cx + 1},${cy + 1})！`, 'skill');
+    }
+
+    isGrailHolder(u) {
+      return !!(this.grailEscape && u && this.grailEscape.holderId === u.id);
+    }
+
+    grailHoldRoundsOf(uOrTeam) {
+      if (!this.grailEscape) return 0;
+      const tm = typeof uOrTeam === 'string' ? uOrTeam : (uOrTeam && uOrTeam.team);
+      return (tm && this.grailEscape.holdRounds[tm]) || 0;
+    }
+
+    grailEscapeCheckPickup(u) {
+      const ge = this.grailEscape;
+      if (!ge || ge.holderId || !u || u.dead || u.removed || u.downed || u.summon || u.inDungeon) return false;
+      if (u.x === ge.x && u.y === ge.y) {
+        ge.holderId = u.id;
+        ge.pickedRound = this.round;
+        u.stealth = 0; u.stealthUntil = 0;
+        u.exiledUntil = 0; u.supermanOrbit = false;
+        const hrs = ge.holdRounds[u.team] || 0;
+        this.log(`👑 ${u.name} 踏入 (${ge.x + 1},${ge.y + 1}) 夺得「圣杯」（已累计持杯 ${hrs}/${ge.goalRounds} 轮）！移动限 2 格、无法隐身/放逐、每轮必动！`, 'skill');
+        this.float(u, '夺得圣杯!', 'buff');
+        return true;
+      }
+      return false;
+    }
+
+    grailEscapeEnsureSafeCell(reason) {
+      const ge = this.grailEscape;
+      if (!ge || ge.holderId) return false;
+      const bad = this.isShop(ge.x, ge.y) || this.isDungeonCell(ge.x, ge.y) ||
+        (this.isCollapsed && this.isCollapsed(ge.x, ge.y)) ||
+        (this.isVoidCell && this.isVoidCell(ge.x, ge.y));
+      if (!bad) return false;
+      const cx = Math.floor(C.W / 2), cy = Math.floor(C.H / 2);
+      const cands = [];
+      for (let x = 0; x < C.W; x++) for (let y = 0; y < C.H; y++) {
+        if (this.isShop(x, y) || this.isDungeonCell(x, y)) continue;
+        if (this.isCollapsed && this.isCollapsed(x, y)) continue;
+        if (this.isVoidCell && this.isVoidCell(x, y)) continue;
+        if (this.unitAt(x, y)) continue;
+        cands.push({ x, y, d: Math.abs(x - cx) + Math.abs(y - cy) });
+      }
+      cands.sort((a, b) => a.d - b.d);
+      if (cands.length) {
+        ge.x = cands[0].x;
+        ge.y = cands[0].y;
+        this.log(`🏆 圣杯因${reason || '地形破坏'}弹回安全空格 (${ge.x + 1},${ge.y + 1})！`, 'warn');
+        return true;
+      }
+      return false;
+    }
+
+    grailEscapeDropIfHolder(t) {
+      const ge = this.grailEscape;
+      if (!ge || !t || ge.holderId !== t.id) return false;
+      ge.holderId = null;
+      const cands = [];
+      for (let x = 0; x < C.W; x++) for (let y = 0; y < C.H; y++) {
+        if (this.isShop(x, y) || this.isDungeonCell(x, y)) continue;
+        if (this.isCollapsed && this.isCollapsed(x, y)) continue;
+        if (this.isVoidCell && this.isVoidCell(x, y)) continue;
+        const occ = this.unitAt(x, y);
+        if (occ && occ.id !== t.id) continue;
+        const d = this.distXY({ x, y }, t.x, t.y);
+        if (d === 0) continue;
+        cands.push({ x, y, d });
+      }
+      cands.sort((a, b) => a.d - b.d);
+      const spot = cands[0] || { x: Math.floor(C.W / 2), y: Math.floor(C.H / 2) };
+      ge.x = spot.x;
+      ge.y = spot.y;
+      this.log(`🏆 ${t.name} 倒下，圣杯掉落至邻近空格 (${spot.x + 1},${spot.y + 1})！`, 'warn');
+      this.float(t, '圣杯掉落!', 'debuff');
+      return true;
+    }
+
+    grailEscapeEndRound() {
+      const ge = this.grailEscape;
+      if (!ge || this.over) return;
+      if (!ge.holderId) {
+        this.grailEscapeEnsureSafeCell('地形异常');
+        return;
+      }
+      const h = this.getUnit(ge.holderId);
+      if (!h || h.dead || h.removed || h.downed) {
+        if (h) this.grailEscapeDropIfHolder(h);
+        return;
+      }
+      h.stealth = 0; h.stealthUntil = 0;
+      // 必须完整度过一轮（本轮开始前即持有圣杯）才计入 1 个完整轮次
+      if ((ge.pickedRound || 0) >= this.round) return;
+      ge.holdRounds[h.team] = (ge.holdRounds[h.team] || 0) + 1;
+      const cur = ge.holdRounds[h.team];
+      this.log(`👑 ${h.name} 持有圣杯度过第 ${cur}/${ge.goalRounds} 个完整轮次！`, 'buff');
+      this.float(h, `持杯 ${cur}/${ge.goalRounds}R`, 'buff');
+      if (cur >= ge.goalRounds) {
+        this.finishVictory(h.team, `👑 ${h.name} 累计持有圣杯度过 ${ge.goalRounds} 个完整轮次，夺宝获胜！`);
+      }
+    }
+
+    deployMasterIfNeeded(t) {
+      if (!this.ffa || this.ffaKind !== 'masterGrail' || !t || !t.team) return false;
+      const res = this.masterReserves && this.masterReserves[t.team];
+      if (!res || res.deployed || !res.masterKey || !WX.UNITS[res.masterKey]) return false;
+      const stillAlive = this.units.some(x => x && x.team === t.team && !x.dead && !x.removed && !x.summon);
+      if (stillAlive) return false;
+      res.deployed = true;
+      const m = this.makeUnit(res.masterKey, t.team);
+      m.grailRole = 'master';
+      m.grailServantKey = res.servantKey;
+      const spots = [];
+      for (let x = 0; x < C.W; x++) for (let y = 0; y < C.H; y++) {
+        if (this.unitAt(x, y) || this.isShop(x, y) || this.isDungeonCell(x, y)) continue;
+        if (this.isGarpCollapsed && this.isGarpCollapsed(x, y)) continue;
+        if (this.isGarpVoidCell && this.isGarpVoidCell(x, y)) continue;
+        spots.push({ x, y, d: Math.abs(x - (t.x || 0)) + Math.abs(y - (t.y || 0)) });
+      }
+      spots.sort((a, b) => a.d - b.d);
+      const spot = spots[0] || { x: Math.floor(C.W / 2), y: Math.floor(C.H / 2) };
+      m.x = spot.x;
+      m.y = spot.y;
+      this.units.push(m);
+      if (m.key === 'witchSisters') this.initWitchPairs();
+      if (m.key === 'alcides') this.initAlcides();
+      if (m.key === 'touko') {
+        m.toukoMain = true; m.stealth = 99; m.noTurn = true; m.melee = 1;
+        const pSpot = spots.find(c => c.x !== m.x || c.y !== m.y) || spot;
+        const puppet = this.makeUnit('touko', m.team);
+        puppet.name = '苍崎橙子·人偶'; puppet.short = '偶';
+        puppet.isToukoPuppet = true; puppet.toukoPuppet = true; puppet.puppetOwner = m.id;
+        puppet.grailRole = 'master'; puppet.x = pSpot.x; puppet.y = pSpot.y;
+        this.units.push(puppet);
+      }
+      this.log(`【御主登场】${t.name} 战败！${t.team === 'left' ? '己方' : ''}御主 ${m.name} 于 (${m.x + 1},${m.y + 1}) 接力登场继续战斗！`, 'skill');
+      this.float(m, '御主登场!', 'buff');
+      if (this.hooks && this.hooks.onMasterDeploy) this.hooks.onMasterDeploy(m, t);
+      return true;
+    }
+
     checkVictory() {
       if (this.over) return;
       if (this.ffa) {
-        const teams = [...new Set(this.units.filter(u => !u.dead && !u.removed && !u.summon).map(u => u.team))];
+        const aliveTeams = new Set(this.units.filter(u => !u.dead && !u.removed && !u.summon).map(u => u.team));
+        if (this.ffaKind === 'masterGrail' && this.masterReserves) {
+          Object.entries(this.masterReserves).forEach(([tm, r]) => {
+            if (r && !r.deployed) aliveTeams.add(tm);
+          });
+        }
+        const teams = [...aliveTeams];
         if (teams.length > 1) { this.pendingVictoryRound = 0; return; }
         if (!teams.length) { this.finishVictory('draw', '全场全灭，平局。'); return; }
         this.pendingVictoryRound = this.round;
@@ -29403,10 +29802,16 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
       if (this.over) return;
       if (this.ffa) {
         const alive = this.units.filter(u => !u.dead && !u.removed && !u.summon);
-        const teams = [...new Set(alive.map(u => u.team))];
+        const aliveTeams = new Set(alive.map(u => u.team));
+        if (this.ffaKind === 'masterGrail' && this.masterReserves) {
+          Object.entries(this.masterReserves).forEach(([tm, r]) => {
+            if (r && !r.deployed) aliveTeams.add(tm);
+          });
+        }
+        const teams = [...aliveTeams];
         if (teams.length > 1) { this.pendingVictoryRound = 0; return; }
         if (!teams.length) this.finishVictory('draw', '同一轮全场全灭，平局。');
-        else this.finishVictory(teams[0], `${alive[0].name} 获胜！`);
+        else this.finishVictory(teams[0], `${alive[0] ? alive[0].name : teams[0]} 获胜！`);
         return;
       }
       const left = this.units.filter(u => u.team === 'left' && !u.dead && !u.removed && !u.summon);
@@ -33102,6 +33507,9 @@ WX.PROFILE_META = {"axes":["输出","生存","控制","机动","辅助","成长"
         this.log(`${src ? src.name + ' 的' : ''}效果被结界阻断`, 'block');
         return { applied: 0, blocked: 'barrier' };
       }
+      if (src && tgt && src !== tgt && amount > 0 && !opts.dot) {
+        this.assassinNoteAttack(src, tgt);
+      }
       if (src && tgt && src !== tgt && (src.alexanderOkeanosUntil || 0) >= this.round) {
         opts = Object.assign({}, opts, { noReduce: true, ignoreDefenseEnhance: true });
       }
@@ -34864,6 +35272,7 @@ this.log(`${tgt.name} 在倒地状态下被击杀`, 'death');
 
     down(t, src, opts) {
       this.runPassiveHooks(t, 'onDown', src, opts);
+      if (t && this.isGrailHolder(t)) this.grailEscapeDropIfHolder(t);
       if (t && t.key === 'johnny' && (t.johnnyAct || 1) === 2) this.johnnySetAct(t, 3);
       if (t && t.key === 'youngGarp' && !t.garpFirstDown) {
         t.garpFirstDown = true;
@@ -35457,6 +35866,9 @@ this.log(`${tgt.name} 在倒地状态下被击杀`, 'death');
       } else if (this.isDuelPrincipal(t)) {
         this.abortDuel(`${t.name} 阵亡，点名取消`);
       }
+      this.grailEscapeDropIfHolder(t);
+      this.assassinOnUnitDefeated(t, src);
+      this.deployMasterIfNeeded(t);
       this.checkVictory();
       this.emit();
     }
@@ -35499,6 +35911,9 @@ this.log(`${tgt.name} 在倒地状态下被击杀`, 'death');
       } else if (this.isDuelPrincipal(t)) {
         this.abortDuel(`${t.name} 被移除，点名取消`);
       }
+      this.grailEscapeDropIfHolder(t);
+      this.assassinOnUnitDefeated(t, this.current && this.current.team !== t.team ? this.current : null);
+      this.deployMasterIfNeeded(t);
       this.checkVictory();
       this.emit();
     }
@@ -36093,6 +36508,7 @@ this.log(`${tgt.name} 在倒地状态下被击杀`, 'death');
       if (u.johnnySlow && !u.johnnyRide && this.distXY(u, x, y) > 1) return this.err('迟缓：主动移动只能移动 1 格');
       if ((u.slowUntil || 0) >= this.round && this.distXY(u, x, y) > 1) return this.err('迟缓：主动移动只能移动1格');
       if ((u.aizenSlowUntil || 0) >= this.round && this.distXY(u, x, y) > 1) return this.err('灵压迟缓：主动移动只能移动 1 格');
+      if (this.isGrailHolder(u) && this.distXY(u, x, y) > 2) return this.err('持有圣杯时单次移动距离至多 2 格');
       if (!this.canStandAt(u, x, y)) return this.err('目标格无法站立');
       if (!this.garpCanReach(u, x, y)) return this.err('路径被塌陷格阻挡');
       if (u.x === x && u.y === y) return this.err('已在该格');
@@ -36117,6 +36533,7 @@ this.log(`${tgt.name} 在倒地状态下被击杀`, 'death');
       this.applyAizenBloodAura();
       if (u.arcBImpulseActive) this.arcBTriggerSpatialRift(u, prevX, prevY, x, y);
       this.mahitoTriggerMutantReject(u, '移动');
+      this.grailEscapeCheckPickup(u);
       this.consumeAction(u);
       return { ok: true };
     }
@@ -38008,7 +38425,13 @@ this.log(`${tgt.name} 在倒地状态下被击杀`, 'death');
   }
   function ready(g, u, id, opt) {
     const s = skillOf(u, id);
-    return !!s && g.skillReady(u, s, opt || {}) === true;
+    if (!s) return false;
+    if (!s.basicAttack) {
+      if ((u.mikiyaMarkHits || 0) > 0) return false;
+      if ((u.madnessUntil || 0) > g.round) return false;
+      if (u.key === 'gojo' && (u.gojoBurnoutUntilAction || 0) > (u.actionsTaken || 0)) return false;
+    }
+    return g.skillReady(u, s, opt || {}) === true;
   }
   function alcidesAutoChoice(g, u) {
     // 2026-11 实测：13,050 局/试炼，1v1 胜率排序。
@@ -38369,6 +38792,28 @@ function lowestHp(list) {
 
   function ffaThreatBonus(g, u, t) {
     if (!g.ffa) return 0;
+    if (g.ffaKind === 'grailEscape' && g.grailEscape) {
+      if (g.grailEscape.holderId === t.id) {
+        const hrs = g.grailHoldRoundsOf ? g.grailHoldRoundsOf(t) : 0;
+        const goal = g.grailEscape.goalRounds || 5;
+        return hrs >= goal - 1 ? 300 : (hrs >= Math.ceil(goal / 2) ? 220 : 170);
+      }
+      if (g.grailEscape.holderId && g.grailEscape.holderId !== u.id) return -30;
+    }
+    if (g.ffaKind === 'assassin' && g.assassinState) {
+      const myTarget = g.assassinTargetOf ? g.assassinTargetOf(u) : null;
+      const myScore = g.assassinScoreOf ? g.assassinScoreOf(u) : 0;
+      if (myTarget && t.id === myTarget.id) {
+        return (t.downed || (t.hp || 0) <= 1.0) ? 210 : 140;
+      }
+      if (myScore >= 4.5 && (t.downed || (t.hp || 0) <= 1.0)) {
+        return 185;
+      }
+      if (g.assassinHasAttacked && g.assassinHasAttacked(t.id, u.id)) {
+        return (t.downed || (t.hp || 0) <= 1.0) ? 95 : 60;
+      }
+      return -45;
+    }
     if (g.ffaHateKey && t.key === g.ffaHateKey) return 500;
     return (ffaThreat(g, u, t) - 50) * 0.35;
   }
@@ -39223,7 +39668,7 @@ function lowestHp(list) {
         if (d <= 1) sc -= 24;
       }
       // 没有可攻击目标时，优先回到中央，保持下一轮的选择权。
-      sc -= Math.abs(c.x - 5) * 2 + Math.abs(c.y - 3) * 2;
+      sc -= Math.abs(c.x - (WX.CONST.W - 1) / 2) * 2 + Math.abs(c.y - (WX.CONST.H - 1) / 2) * 2;
       if (sc > bestScore) { bestScore = sc; best = c; }
     }
     if (best) return { type: 'move', x: best.x, y: best.y };
@@ -39455,6 +39900,87 @@ function lowestHp(list) {
     if (u.key === 'bernahl' && u.downed && !u.standingDown && (u.goldenVow || !ready(g, u, 'goldenVow'))) return { type: 'stand' };
     if (u.key === 'liubei' && u.downed && !u.standingDown && (!renDeTarget(g, u) || !ready(g, u, 'renDe'))) return { type: 'stand' };
     let enemies = g.enemiesOf(u);
+    if (g.ffa && g.ffaKind === 'grailEscape' && g.grailEscape && g.actionsLeft > 0 && !u.inDungeon) {
+      const ge = g.grailEscape;
+      const canMove = !u.downed && !u.frozen && !(u.stun > 0) && !(u.root > 0) && !(g.isGrabbed && g.isGrabbed(u));
+      if (!ge.holderId && canMove) {
+        // 圣杯无人持有：若可直接踏入圣杯格夺杯，立刻夺杯！
+        const canStepGrail = g.freeCellsFor(u).some(c => c.x === ge.x && c.y === ge.y) &&
+          (!g.garpCanReach || g.garpCanReach(u, ge.x, ge.y));
+        if (canStepGrail && !u.pendingShot) {
+          return { type: 'move', x: ge.x, y: ge.y };
+        }
+      } else if (ge.holderId === u.id && canMove) {
+        // 自己是持杯者：核心目标是活过 3 轮！优先保命用品与 2 格限步拉扯逃生
+        if (u.items && u.items.blood > 0 && u.hp < u.maxHp) return { type: 'item', item: 'blood' };
+        if (u.items && u.items.shield > 0 && u.shield < 1 && !u.noDefenseBuff) return { type: 'item', item: 'shield' };
+        const liveFoes = enemies.filter(e => e && !e.dead && !e.removed && !e.downed);
+        const minDist = liveFoes.length ? Math.min(...liveFoes.map(e => g.dist(u, e))) : 99;
+        const hrs = g.grailHoldRoundsOf ? g.grailHoldRoundsOf(u) : 0;
+        if (!refusesShop(u) && g.nearShop(u) && minDist >= 2) {
+          if (!(u.knife && u.knife.owned) && !knifeBlocked(g, u)) return { type: 'buy', item: 'knife' };
+          if (u.shield < 1 && (!u.items || !u.items.shield) && !u.noDefenseBuff) return { type: 'buy', item: 'shield' };
+          if (u.hp < u.maxHp && (!u.items || !u.items.blood)) return { type: 'buy', item: 'blood' };
+        }
+        // 持杯时仅在残血(<=0.5)且被贴脸时才后撤保命，其余情况正常反击交火
+        if (liveFoes.length && minDist <= 1 && u.hp <= 0.5 && !u.pendingShot) {
+          const cells = g.freeCellsFor(u).filter(c => (!g.garpCanReach || g.garpCanReach(u, c.x, c.y)));
+          let bestC = null, bestSc = -Infinity;
+          for (const c of cells) {
+            const dMin = Math.min(...liveFoes.map(e => g.distXY(c, e.x, e.y)));
+            const dSum = liveFoes.reduce((s, e) => s + Math.min(6, g.distXY(c, e.x, e.y)), 0);
+            const sc = dMin * 18 + dSum * 1.5;
+            if (sc > bestSc) { bestSc = sc; bestC = c; }
+          }
+          if (bestC && Math.min(...liveFoes.map(e => g.distXY(bestC, e.x, e.y))) > minDist) {
+            return { type: 'move', x: bestC.x, y: bestC.y };
+          }
+        }
+      } else if (ge.holderId && ge.holderId !== u.id) {
+        // 敌方持杯：全员放弃购物与摸鱼，立刻全图围剿持杯者把圣杯打掉！
+        const holder = g.getUnit(ge.holderId);
+        if (holder && !holder.dead && !holder.removed && enemies.includes(holder) && g.targetable(u, holder)) {
+          enemies = [holder];
+          const dH = g.dist(u, holder);
+          const holderInv = isInvincible(holder, g) || (holder.absoluteDefense || 0) > 0;
+          if (!holderInv && canMove) {
+            const hasSkillHit = unitSkills(u).some(s => {
+              if (!s || s.passive || s.basicAttack || ready(g, u, skillKey(s)) !== true) return false;
+              if (s.target === 'enemy' || s.target === 'any') return g.targetsFor(u, s).includes(holder);
+              if (s.target === 'cell') return (s.range || 0) >= dH;
+              return false;
+            });
+            const hasRangedBasicHit = (u.ranged > 0 || u.gun) && dH <= (u.rangedRange || 6);
+            if (dH > (u.meleeRange || 1) && !hasSkillHit && !hasRangedBasicHit && !u.pendingShot) {
+              const rush = closeInMove(g, u, [holder]);
+              if (rush) return rush;
+            }
+            if (dH <= (u.meleeRange || 1) && !hasSkillHit && !u.noBasic && (u.melee || 0) > 0 && !u.pendingShot) {
+              return { type: 'attack', targetId: holder.id };
+            }
+          }
+        }
+      }
+    }
+    if (g.ffa && g.ffaKind === 'assassin' && g.assassinState && enemies.length > 1) {
+      const myTarget = g.assassinTargetOf ? g.assassinTargetOf(u) : null;
+      const myScore = g.assassinScoreOf ? g.assassinScoreOf(u) : 0;
+      // 赛点局(>=4.5分)：任何倒地或残血都可直接补刀夺冠
+      const winFinishers = myScore >= 4.5
+        ? enemies.filter(e => g.targetable(u, e) && (e.downed || (e.hp || 0) <= 1.0))
+        : [];
+      if (winFinishers.length) {
+        enemies = winFinishers;
+      } else if (myTarget && enemies.includes(myTarget) && g.targetable(u, myTarget)) {
+        // 锁定指定契约目标，同时兼顾已经对自己出手的贴身/倒地猎人（反杀+1分）
+        const activeHunters = enemies.filter(e =>
+          e.id !== myTarget.id && g.targetable(u, e) &&
+          g.assassinHasAttacked && g.assassinHasAttacked(e.id, u.id) &&
+          (g.dist(u, e) <= 2 || e.downed)
+        );
+        enemies = [myTarget].concat(activeHunters);
+      }
+    }
     if (u.downed && !u.standingDown && !DOWNED_CAPABLE.has(u.key)) return { type: 'stand' };
     if (u.witchPetrified && (!u.downed || u.standingDown) && !u.frozen && !(u.stun > 0)) return { type: 'breakWitchPetrify' };
     if (u.sleep > 0 && (!u.downed || u.standingDown) && !u.frozen && !(u.stun > 0)) return { type: 'breakSleep' };
@@ -39788,7 +40314,7 @@ function lowestHp(list) {
       const bladeBlocked = g.units.some(x => x.key === 'muramasa' && x.team !== u.team && !x.dead && !x.removed && !x.inDungeon);
 
       // 1. 二形态裂地摔第 2 段：立刻砸地（2.0 伤 + 1.0 溅射）
-      if (u.godfreyPhase2 && u.godfreySlamStage === 1) {
+      if (u.godfreyPhase2 && u.godfreySlamStage === 1 && ready(g, u, 'godfreyAxe')) {
         const grab = g.activeGrabOf && g.activeGrabOf(u);
         const main = (grab && g.getUnit(grab.targetId)) || validFoes.find(e => g.dist(u, e) <= 1) || gf[0];
         if (main) return { type: 'skill', id: 'godfreyAxe', targetId: main.id };
@@ -39900,7 +40426,7 @@ function lowestHp(list) {
           }
           const wantMax = (u.gideonSwords || 0) > 0 ? 5 : 6;
           const distSc = minD <= wantMax ? minD * 6 : wantMax * 6 - (minD - wantMax) * 2;
-          const sc = distSc + openDeg * 0.9 - 0.15 * (Math.abs(c.x - 5) + Math.abs(c.y - 3));
+          const sc = distSc + openDeg * 0.9 - 0.15 * (Math.abs(c.x - (WX.CONST.W - 1) / 2) + Math.abs(c.y - (WX.CONST.H - 1) / 2));
           if (sc > bestSc) { bestSc = sc; best = c; }
         });
         if (!best || Math.min(...foesRef.map(e => g.distXY(best, e.x, e.y))) <= curMin) return null;
@@ -40274,7 +40800,8 @@ function lowestHp(list) {
           // 锚点偏向棋盘中心侧，使塌陷块挡在敌人内侧，把敌人往边缘弹飞并方便下回合板块倾斜撞塌陷/撞墙
           const cx = x + 0.5, cy = y + 0.5;
           const inwardBonus = hitFoes.reduce((s, e) => {
-            const closerToCenter = (Math.abs(cx - 5) + Math.abs(cy - 3)) < (Math.abs(e.x - 5) + Math.abs(e.y - 3)) ? 0.6 : 0;
+            const cx0 = (WX.CONST.W - 1) / 2, cy0 = (WX.CONST.H - 1) / 2;
+            const closerToCenter = (Math.abs(cx - cx0) + Math.abs(cy - cy0)) < (Math.abs(e.x - cx0) + Math.abs(e.y - cy0)) ? 0.6 : 0;
             return s + closerToCenter + (e.downed ? 3.5 : (e.hp <= 0.5 ? 2.5 : 1.5)) + (e.evade > 0 || e.defense > 0 || e.block > 0 ? 0.8 : 0);
           }, 0);
           const sc = inwardBonus + newTiles * 0.28 - hitAllies.length * 2.2;
@@ -41690,7 +42217,7 @@ function lowestHp(list) {
     if (!u.inDungeon && (!u.downed || u.standingDown) &&
         (u.key === 'soujuurou' || u.copiedPassiveKey === 'soujuurou')) {
       const adj = adjacentTarget(g, u, enemies);
-      if (u.soujuuCombo === 1 && adj) return { type: 'skill', id: 'akuma', targetId: adj.id };
+      if (u.soujuuCombo === 1 && adj && ready(g, u, 'akuma')) return { type: 'skill', id: 'akuma', targetId: adj.id };
       if (u.soujuuCombo === 0 && ready(g, u, 'akuma') && enemies.length) return { type: 'skill', id: 'akuma', targetId: lowestHp(enemies).id };
       if (u.downed && (u.downEvade || 0) < 2 && ready(g, u, 'fushi')) return { type: 'skill', id: 'fushi' };
       if (u.downed && u.standingDown) {
@@ -44337,10 +44864,36 @@ function lowestHp(list) {
   function build(game, opts) {
     opts = opts || {};
     if (!game) return null;
+    const isMasterGrail = !!(game.ffa && game.ffaKind === 'masterGrail');
+    const isAssassin = !!(game.ffa && game.ffaKind === 'assassin');
+    const isGrailEscape = !!(game.ffa && game.ffaKind === 'grailEscape');
+    const campName = tm => {
+      if (tm === 'left') return '你';
+      const m = /^r(\d+)$/.exec(String(tm || ''));
+      return m ? '阵营' + (Number(m[1]) + 1) : 'AI';
+    };
+    const roleTag = r => (r === 'master' ? '御主' : (r === 'servant' ? '从者' : ''));
+    const unitTeamText = u => {
+      if (!game.ffa) return u.team === 'left' ? '蓝' : '红';
+      if (isAssassin) {
+        const sc = game.assassinScoreOf ? game.assassinScoreOf(u) : 0;
+        return (u.team === 'left' ? '你' : 'AI') + ' · ' + fmt(sc) + '分';
+      }
+      if (isGrailEscape) {
+        const hrs = game.grailHoldRoundsOf ? game.grailHoldRoundsOf(u) : 0;
+        const goal = (game.grailEscape && game.grailEscape.goalRounds) || 5;
+        return (u.team === 'left' ? '你' : 'AI') + ' · 持杯' + hrs + '/' + goal + 'R';
+      }
+      if (!isMasterGrail) return u.team === 'left' ? '你' : 'AI';
+      const rt = roleTag(u.grailRole);
+      return campName(u.team) + (rt ? ' · ' + rt : '');
+    };
     const units = game.units.filter(u => u && !u.arcueidLock).map(u => {
       const st = u.stats || {};
       return {
         id: u.id, key: u.key, name: u.name, short: u.short, color: u.color, team: u.team,
+        grailRole: u.grailRole || null,
+        teamText: unitTeamText(u),
         hp: u.hp, maxHp: u.maxHp, downed: u.downed, dead: u.dead, removed: u.removed,
         alive: !u.dead && !u.removed,
         kills: st.kills || (u.kills ? u.kills.length : 0),
@@ -44356,6 +44909,17 @@ function lowestHp(list) {
         }))
       };
     });
+    const masterPairs = [];
+    if (isMasterGrail && game.masterReserves) {
+      const order = ['left', 'r1', 'r2', 'r3', 'r4', 'r5', 'r6'];
+      order.forEach(tm => {
+        const r = game.masterReserves[tm];
+        if (!r) return;
+        const sName = (WX.UNITS && WX.UNITS[r.servantKey] && WX.UNITS[r.servantKey].name) || r.servantKey;
+        const mName = (WX.UNITS && WX.UNITS[r.masterKey] && WX.UNITS[r.masterKey].name) || r.masterKey;
+        masterPairs.push({ team: tm, camp: campName(tm), servantName: sName, masterName: mName, deployed: !!r.deployed });
+      });
+    }
     const nameCount = {};
     units.forEach(u => { nameCount[u.name] = (nameCount[u.name] || 0) + 1; });
     const nameSeen = {};
@@ -44368,14 +44932,65 @@ function lowestHp(list) {
     const possessionWinner = game.over && game.winner !== 'draw' &&
       game.units.find(u => u.team === game.winner && !u.dead && !u.removed &&
         u.possessedFrom === 'deathfist');
+    const assassinSummary = [];
+    if (isAssassin && game.assassinState) {
+      const byName = {};
+      units.forEach(u => {
+        byName[u.name] = { label: u.label, team: u.team, score: game.assassinScoreOf ? game.assassinScoreOf(u) : 0, contract: 0, counter: 0, bystander: 0, alive: u.alive };
+      });
+      (game.logs || []).forEach(l => {
+        const m1 = /^【契约达成】(.+?) 击杀指定目标/.exec(l.msg || '');
+        if (m1 && byName[m1[1]]) byName[m1[1]].contract += 1;
+        const m2 = /^【反杀猎人】(.+?) 击杀/.exec(l.msg || '');
+        if (m2 && byName[m2[1]]) byName[m2[1]].counter += 1;
+        const m3 = /^【盲杀路人】(.+?) 击杀/.exec(l.msg || '');
+        if (m3 && byName[m3[1]]) byName[m3[1]].bystander += 1;
+      });
+      Object.values(byName).sort((a, b) => b.score - a.score || b.contract - a.contract || (b.alive ? 1 : 0) - (a.alive ? 1 : 0))
+        .forEach(r => assassinSummary.push(r));
+    }
+    let grailSummary = null;
+    if (isGrailEscape && game.grailEscape) {
+      const goal = game.grailEscape.goalRounds || 5;
+      let pickups = 0, drops = 0;
+      const pickupBy = {};
+      (game.logs || []).forEach(l => {
+        const mp = /^👑 (.+?) 踏入 .*? 夺得「圣杯」/.exec(l.msg || '');
+        if (mp) { pickups++; pickupBy[mp[1]] = (pickupBy[mp[1]] || 0) + 1; }
+        if ((l.msg || '').includes('圣杯掉落至')) drops++;
+      });
+      const holder = game.grailEscape.holderId ? game.getUnit(game.grailEscape.holderId) : null;
+      const boardRows = units.map(u => ({
+        label: u.label,
+        team: u.team,
+        holdRounds: game.grailHoldRoundsOf ? game.grailHoldRoundsOf(u) : 0,
+        pickups: pickupBy[u.name] || 0,
+        isHolder: !!(holder && holder.id === u.id),
+        alive: u.alive
+      })).sort((a, b) => b.holdRounds - a.holdRounds || b.pickups - a.pickups);
+      grailSummary = {
+        goal, pickups, drops,
+        holderName: holder ? holder.name : null,
+        pos: `(${game.grailEscape.x + 1},${game.grailEscape.y + 1})`,
+        rows: boardRows
+      };
+    }
     const ffaWinner = game.ffa && game.winner !== 'draw'
       ? game.units.find(u => u.team === game.winner && !u.dead && !u.removed) : null;
+    const winPair = isMasterGrail && game.winner !== 'draw'
+      ? masterPairs.find(p => p.team === game.winner) : null;
+    const assassinWinSc = isAssassin && game.winner !== 'draw' && game.assassinScoreOf ? game.assassinScoreOf(game.winner) : 0;
+    const grailWinHrs = isGrailEscape && game.winner !== 'draw' && game.grailHoldRoundsOf ? game.grailHoldRoundsOf(game.winner) : 0;
+    const grailGoal = (game.grailEscape && game.grailEscape.goalRounds) || 5;
     const winnerText = !game.over ? '进行中' :
       (possessionWinner ? '死拳套（夺舍）获胜' :
-        (ffaWinner ? ffaWinner.name + ' 获胜' :
-          (game.winner === 'left' ? '蓝方获胜' : game.winner === 'right' ? '红方获胜' : '平局')));
+        (winPair ? `${winPair.camp}（从者 ${winPair.servantName} / 御主 ${winPair.masterName}）获胜` :
+          (isAssassin && ffaWinner ? `${ffaWinner.name} 获胜（${fmt(assassinWinSc)}/5 分）` :
+            (isGrailEscape && ffaWinner ? `${ffaWinner.name} ${grailWinHrs >= grailGoal ? `持杯 ${grailWinHrs}/${grailGoal} 轮夺宝获胜` : `存活获胜（持杯 ${grailWinHrs}/${grailGoal} 轮）`}` :
+              (ffaWinner ? ffaWinner.name + ' 获胜' :
+                (game.winner === 'left' ? '蓝方获胜' : game.winner === 'right' ? '红方获胜' : '平局'))))));
     const baseMode = opts.pvp ? '联机 PvP' : (opts.autoBattle ? '自动对战（AI vs AI）' : (opts.demo ? '演示对局' : '玩家 vs AI'));
-    const sizeLabel = game.ffa ? (game.ffaKind === 'single' ? '单角色圣杯战争' : '双角色圣杯战争') : (opts.clone ? '克隆 4v4' : (opts.mode === '1v1' ? '1v1' : (opts.mode === '2v2' ? '2v2' : '')));
+    const sizeLabel = game.ffa ? (game.ffaKind === 'grailEscape' ? '圣杯逃杀' : (game.ffaKind === 'assassin' ? '暗杀契约' : (game.ffaKind === 'masterGrail' ? '御主圣杯战争' : (game.ffaKind === 'single' ? '单角色圣杯战争' : '双角色圣杯战争')))) : (opts.clone ? '克隆 4v4' : (opts.mode === '1v1' ? '1v1' : (opts.mode === '2v2' ? '2v2' : '')));
     const modeText = baseMode + (sizeLabel ? ' · ' + sizeLabel : '');
     const started = game.startedAt ? new Date(game.startedAt) : new Date();
     const ended = game.endedAt ? new Date(game.endedAt) : new Date();
@@ -44385,7 +45000,7 @@ function lowestHp(list) {
     const ranked = units.slice().sort((a, b) => score(b) - score(a));
     const mvp = ranked.length && score(ranked[0]) > 0 ? ranked[0] : null;
     const keyCls = new Set(['kill', 'death', 'timestop', 'knife', 'gameover', 'dungeon']);
-    const keyEvents = game.logs.filter(l => keyCls.has(l.cls) || /滥杀无辜|阵亡|移除|获胜|平局/.test(l.msg));
+    const keyEvents = game.logs.filter(l => keyCls.has(l.cls) || /滥杀无辜|阵亡|移除|获胜|平局|御主登场|契约达成|反杀猎人|盲杀路人|夺得圣杯|圣杯掉落|度过第/.test(l.msg));
     const rounds = [];
     game.logs.forEach(l => { const r = l.round || 0; (rounds[r] = rounds[r] || []).push(l); });
 
@@ -44395,6 +45010,7 @@ function lowestHp(list) {
       winner: game.winner,
       winnerText, modeText, started, ended, duration,
       units, left, right, mvp, keyEvents, rounds, ffa: !!game.ffa,
+      isMasterGrail, masterPairs, isAssassin, assassinSummary, isGrailEscape, grailSummary,
       logCount: game.logs.length,
       totalKills: units.reduce((s, u) => s + u.kills, 0),
       totalDealt: units.reduce((s, u) => s + u.dealt, 0)
@@ -44417,7 +45033,22 @@ function lowestHp(list) {
     lines.push('- 总击杀：' + d.totalKills);
     lines.push('');
     lines.push('## 阵容', '');
-    if (d.ffa) {
+    if (d.isMasterGrail && d.masterPairs && d.masterPairs.length) {
+      d.masterPairs.forEach(p => {
+        lines.push('- **' + p.camp + '**：从者 ' + p.servantName + ' / 御主 ' + p.masterName + (p.deployed ? '（已登场）' : '（未登场）'));
+      });
+    } else if (d.isAssassin && d.assassinSummary && d.assassinSummary.length) {
+      lines.push('### 暗杀契约积分榜（目标 5 分）', '');
+      d.assassinSummary.forEach((r, idx) => {
+        lines.push(`${idx + 1}. **${r.label}**（${r.team === 'left' ? '你' : 'AI'}）：**${fmt(r.score)} 分**（契约暗杀 ${r.contract} · 反杀猎人 ${r.counter} · 路人 ${r.bystander}）`);
+      });
+    } else if (d.isGrailEscape && d.grailSummary) {
+      lines.push(`### 圣杯逃杀夺宝统计（目标 ${d.grailSummary.goal} 轮）`, '');
+      lines.push(`- 全场夺杯 ${d.grailSummary.pickups} 次 · 圣杯掉落易主 ${d.grailSummary.drops} 次 · 终局状态：${d.grailSummary.holderName ? '由 ' + d.grailSummary.holderName + ' 持有' : '掉落于 ' + d.grailSummary.pos}`);
+      d.grailSummary.rows.forEach((r, idx) => {
+        lines.push(`${idx + 1}. **${r.label}**（${r.team === 'left' ? '你' : 'AI'}）：累计持杯 **${r.holdRounds}/${d.grailSummary.goal} 轮**（夺杯 ${r.pickups} 次${r.isHolder ? ' · 终局持杯' : ''}）`);
+      });
+    } else if (d.ffa) {
       lines.push('**参战者**：' + d.units.map(u => u.label).join('、'));
     } else {
       lines.push('**蓝方**：' + d.left.map(u => u.label).join('、'));
@@ -44446,14 +45077,14 @@ function lowestHp(list) {
     lines.push('| 单位 | 阵营 | 击杀 | 输出 | 承伤 | 治疗 | 行动 | 技能 | 结果 |');
     lines.push('| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
     d.units.forEach(u => {
-      lines.push('| ' + u.label + ' | ' + (d.ffa ? (u.team === 'left' ? '你' : 'AI') : (u.team === 'left' ? '蓝' : '红')) + ' | ' + u.kills + ' | ' +
+      lines.push('| ' + u.label + ' | ' + (u.teamText || (d.ffa ? (u.team === 'left' ? '你' : 'AI') : (u.team === 'left' ? '蓝' : '红'))) + ' | ' + u.kills + ' | ' +
         fmt(u.dealt) + ' | ' + fmt(u.taken) + ' | ' + fmt(u.healed) + ' | ' + u.actions + ' | ' +
         u.skills + ' | ' + statusText(u) + ' |');
     });
     lines.push('');
     lines.push('## MVP', '');
     if (d.mvp) {
-      lines.push('**' + d.mvp.label + '**（' + (d.ffa ? (d.mvp.team === 'left' ? '你' : 'AI') : (d.mvp.team === 'left' ? '蓝方' : '红方')) + '）— 击杀 ' +
+      lines.push('**' + d.mvp.label + '**（' + (d.mvp.teamText || (d.ffa ? (d.mvp.team === 'left' ? '你' : 'AI') : (d.mvp.team === 'left' ? '蓝方' : '红方'))) + '）— 击杀 ' +
         d.mvp.kills + '，输出 ' + fmt(d.mvp.dealt) + '，承伤 ' + fmt(d.mvp.taken) + '，治疗 ' + fmt(d.mvp.healed) + '。');
     } else {
       lines.push('暂无（对局刚开始）');
@@ -44484,7 +45115,21 @@ function lowestHp(list) {
       '<div class="report-kpi"><span>总输出</span><b>' + fmt(d.totalDealt) + '</b></div>' +
       '</div>';
 
-    if (d.ffa) {
+    if (d.isMasterGrail && d.masterPairs && d.masterPairs.length) {
+      out += '<div class="report-teams"><div class="report-team left"><h4>御主圣杯战争 · ' + d.masterPairs.length + ' 阵营</h4><p>' +
+        d.masterPairs.map(p => esc(`${p.camp}：${p.servantName}（御主：${p.masterName}${p.deployed ? '' : '·未登场'}）`)).join('<br>') +
+        '</p></div></div>';
+    } else if (d.isAssassin && d.assassinSummary && d.assassinSummary.length) {
+      out += '<div class="report-teams"><div class="report-team left"><h4>暗杀契约 · 积分明细（率先 5 分获胜）</h4><p>' +
+        d.assassinSummary.map((r, idx) => esc(`${idx + 1}. ${r.label}（${r.team === 'left' ? '你' : 'AI'}）：${fmt(r.score)}/5 分 ｜ 契约暗杀 ${r.contract} · 反杀猎人 ${r.counter} · 路人 ${r.bystander}`)).join('<br>') +
+        '</p></div></div>';
+    } else if (d.isGrailEscape && d.grailSummary) {
+      const gs = d.grailSummary;
+      out += '<div class="report-teams"><div class="report-team left"><h4>圣杯逃杀 · 夺宝统计（目标持杯 ' + gs.goal + ' 轮）</h4><p>' +
+        esc(`全场夺杯 ${gs.pickups} 次 · 圣杯击落易主 ${gs.drops} 次 · 终局：${gs.holderName ? gs.holderName + ' 持杯' : '掉落于 ' + gs.pos}`) + '<br>' +
+        gs.rows.map((r, idx) => esc(`${idx + 1}. ${r.label}（${r.team === 'left' ? '你' : 'AI'}）：累计持杯 ${r.holdRounds}/${gs.goal} 轮 · 夺杯 ${r.pickups} 次${r.isHolder ? ' 👑' : ''}`)).join('<br>') +
+        '</p></div></div>';
+    } else if (d.ffa) {
       out += '<div class="report-teams"><div class="report-team left"><h4>参战者 · ' + d.units.length + ' 人</h4><p>' +
         d.units.map(u => esc(u.label)).join('、') + '</p></div></div>';
     } else {
@@ -44515,7 +45160,7 @@ function lowestHp(list) {
     if (d.mvp) {
       out += '<div class="report-section"><h3>MVP</h3><div class="report-mvp">' +
         '<div class="mvp-name">' + esc(d.mvp.label) + '</div>' +
-        '<div class="mvp-meta">' + (d.ffa ? (d.mvp.team === 'left' ? '你' : 'AI') : (d.mvp.team === 'left' ? '蓝方' : '红方')) +
+        '<div class="mvp-meta">' + esc(d.mvp.teamText || (d.ffa ? (d.mvp.team === 'left' ? '你' : 'AI') : (d.mvp.team === 'left' ? '蓝方' : '红方'))) +
         ' · 击杀 ' + d.mvp.kills + ' · 输出 ' + fmt(d.mvp.dealt) + ' · 承伤 ' + fmt(d.mvp.taken) +
         ' · 治疗 ' + fmt(d.mvp.healed) + '</div></div></div>';
     }
@@ -44525,7 +45170,7 @@ function lowestHp(list) {
       '<th class="num">治疗</th><th class="num">行动</th><th class="num">技能</th><th>结果</th></tr></thead><tbody>';
     d.units.forEach(u => {
       out += '<tr' + (d.mvp && d.mvp.id === u.id ? ' class="mvp"' : '') + '>' +
-        '<td>' + esc(u.label) + '</td><td class="pt">' + (d.ffa ? (u.team === 'left' ? '你' : 'AI') : (u.team === 'left' ? '蓝' : '红')) + '</td>' +
+        '<td>' + esc(u.label) + '</td><td class="pt">' + esc(u.teamText || (d.ffa ? (u.team === 'left' ? '你' : 'AI') : (u.team === 'left' ? '蓝' : '红'))) + '</td>' +
         '<td class="num">' + u.kills + '</td><td class="num">' + fmt(u.dealt) + '</td>' +
         '<td class="num">' + fmt(u.taken) + '</td><td class="num">' + fmt(u.healed) + '</td>' +
         '<td class="num">' + u.actions + '</td><td class="num">' + u.skills + '</td>' +
@@ -44673,6 +45318,18 @@ function lowestHp(list) {
     ffa: {
       min: 1, max: 1, random: 1, label: '单角色圣杯战争',
       desc: '选择 1 名角色，与 6 名 AI 单角色进行圣杯战争；最后存活者获胜。'
+    },
+    masterGrail: {
+      min: 2, max: 2, random: 2, label: '御主圣杯战争',
+      desc: '按顺序选择 1 名【御主】+ 1 名【从者】参与 7 方圣杯战争：从者首发登场，战败后御主立即接力继续战斗，直到决出最终胜者。'
+    },
+    assassin: {
+      min: 1, max: 1, random: 1, label: '暗杀契约',
+      desc: '7 人隐藏闭环猎杀链（13×9 棋盘）：每人仅知自己的指定目标。击杀目标 +2 分（满血清负刷 CD 并接管下环），反杀攻击过自己的猎人 +1 分，盲杀路人 +0.5 分；率先 5 分或最后存活者获胜。'
+    },
+    grailEscape: {
+      min: 1, max: 1, random: 1, label: '圣杯逃杀',
+      desc: '6 人限步夺宝（13×9 棋盘）：开局中心刷新「圣杯」，踏入即可拾取。持杯者单次移动限 2 格、无法隐身/放逐、每轮必进队列，倒地/阵亡则圣杯掉落邻格；累计持杯度过 5 个完整轮次或最后存活者直接获胜。'
     }
   };
 
@@ -44854,7 +45511,7 @@ const ROSTER_CLASS = {
     aizenBlood: { main: '控制', sub: '幻术·灵压', tags: ['完全催眠', '灵压迟缓', '五龙转灭'] },
     alexander: { main: '阵地', sub: '军势·方阵', tags: ['方阵减伤', '王之军势', '全体增伤'] },
     ramesses: { main: '炮台', sub: '永昼·王权', tags: ['白昼群攻', '大赤沙海', '皇帝特权'] },
-    ciel: { main: '规则', sub: '圣堂教会·代行者', tags: ['原理血戒', '第七圣典', '黑键三连'] },
+    ciel: { main: '战士', sub: '圣堂教会·代行者', tags: ['原理血戒', '第七圣典', '黑键三连'] },
     rasputin: { main: '战士', sub: '不死·圣堂', tags: ['NFF火箭筒', '不死的巴卢', '漆黑心脏'] },
     kabuto: { main: '战士', sub: '骑士·加速', tags: ['Masked Form', 'Clock Up', 'Rider Kick'] },
     holHorse: { main: '炮台', sub: '枪手·强运', tags: ['子弹连发', '皇帝', '拔枪'] },
@@ -44890,7 +45547,7 @@ const ROSTER_CLASS = {
     gojo: { main: '炮台', sub: '术式爆发', tags: ['苍之吸附', '赫之贯穿', '茈之湮灭'] },
     shiki: { main: '强攻', sub: '暗杀直死', tags: ['直死倒地', '闪鞘冷却', '闪走重置'] },
     obito: { main: '强攻', sub: '贯穿突刺', tags: ['路径穿透', '神威反应', '放逐归来'] },
-    hidan: { main: '规则', sub: '诅咒·血', tags: ['血祭', '不死', '镰舞'] },
+    hidan: { main: '战士', sub: '诅咒·血', tags: ['血祭', '不死', '镰舞'] },
     kira: { main: '暗杀', sub: '炸弹', tags: ['隐身', '炸弹标记', '炸弹小车'] },
     shisui: { main: '控制', sub: '连招·支配', tags: ['连招共享', '能量', '别天神'] },
     surtr: { main: '强攻', sub: '火焰·终末', tags: ['黄昏', '火伤', '余烬'] },
@@ -44914,6 +45571,15 @@ const ROSTER_CLASS = {
     viktor: { main: '强攻', sub: '雷·连段', tags: ['龙雷', '连段', '处决'] },
     madaraEdoKai: { main: '强攻', sub: '破灭·须佐', tags: ['破灭层数', '战场玫瑰', '完全体须佐'] },
     radahn: { main: '强攻', sub: '重力·陨星', tags: ['唤星', '岩石球', '封印星河'] },
+    yujiro: { main: '战士', sub: '近战·抓取', tags: ['鬼背', '礼服', '抓取'] },
+    douman: { main: '控制', sub: '诅咒·群攻', tags: ['诅咒', '黑之命', '狂澜'] },
+    godfrey: { main: '战士', sub: '双形态', tags: ['黄金律法', '荷莱·露', '撼地'] },
+    gideon: { main: '炮台', sub: '全知·法术', tags: ['百智', '帚星', '魔法'] },
+    calmTezcat: { main: '控制', sub: '太阳·公平', tags: ['黑曜石', '战争交易', '天平'] },
+    youngGarp: { main: '强攻', sub: '英雄·崩坏', tags: ['拳骨', '塌陷', '海底坠落'] },
+    superman: { main: '战士', sub: '钢铁·希望', tags: ['黄太阳', '热视线', '希望之盾'] },
+    artoriaRuler: { main: '控制', sub: '庄家·规则', tags: ['筹码', '皇家纸牌', '光辉大厅'] },
+    shikiVoid: { main: '强攻', sub: '根源·直死', tags: ['直死·斩', '空', '无垢识'] },
 };
 
   function rosterClassOf(key) {
@@ -45098,9 +45764,17 @@ const ROSTER_CLASS = {
       btn.textContent = UI.matchMode === 'clone' ? '开始克隆对战' : '开始对战';
     }
     if ($('#pickDesc')) {
-      $('#pickDesc').textContent = (UI.pvpOpen || UI.pvpRole)
-        ? '联机 PvP：双方各自选择阵容，准备好后由房主开始对战。'
-        : cfg.desc;
+      if (UI.pvpOpen || UI.pvpRole) {
+        $('#pickDesc').textContent = '联机 PvP：双方各自选择阵容，准备好后由房主开始对战。';
+      } else if (UI.matchMode === 'masterGrail') {
+        const picks = [...UI.selected];
+        const nm = k => (WX.UNITS[k] && WX.UNITS[k].name) || k;
+        if (picks.length === 0) $('#pickDesc').textContent = cfg.desc;
+        else if (picks.length === 1) $('#pickDesc').textContent = `已选御主：【${nm(picks[0])}】（替补接力）→ 请再选择 1 名【从者】（首发登场）`;
+        else $('#pickDesc').textContent = `御主：【${nm(picks[0])}】（替补接力） · 从者：【${nm(picks[1])}】（首发登场） — 准备就绪！`;
+      } else {
+        $('#pickDesc').textContent = cfg.desc;
+      }
     }
     document.querySelectorAll('.mode-chip').forEach(b => {
       b.classList.toggle('active', b.dataset.mode === UI.matchMode);
@@ -45376,6 +46050,7 @@ const ROSTER_CLASS = {
         onVoidSlash: playVoidSlashFx,
         onVoidYinYang: playVoidYinYangFx,
         onVoidBoundary: playVoidBoundaryFx,
+        onMasterDeploy: (m, fallen) => { toast(`御主登场：${fallen ? fallen.name + ' 战败，' : ''}${m.name} 接力参战！`); },
         onKill: announceKill,
         onGameOver: onGameOver
       }
@@ -47005,7 +47680,9 @@ const ROSTER_CLASS = {
   }
 
   function aiDelay() {
-    return UI.turbo ? Math.max(80, Math.round(UI.speed / 2)) : UI.speed;
+    const base = UI.turbo ? Math.max(80, Math.round(UI.speed / 2)) : UI.speed;
+    const isSlowFfa = !!(UI.game && UI.game.ffa && ['masterGrail', 'assassin', 'grailEscape'].includes(UI.game.ffaKind));
+    return isSlowFfa ? Math.round(base * 1.15) : base;
   }
 
   function updateSpeedBtn() {
@@ -47095,6 +47772,11 @@ const ROSTER_CLASS = {
     const g = UI.game;
     const board = $('#board');
     board.style.aspectRatio = C.W + ' / ' + C.H;
+    board.style.setProperty('--board-w', String(C.W));
+    board.style.setProperty('--board-h', String(C.H));
+    board.classList.toggle('board-large', C.W > 11);
+    UI.boardW = C.W;
+    UI.boardH = C.H;
     const cells = $('#cells');
     cells.innerHTML = '';
     UI.cellEls = [];
@@ -47622,6 +48304,9 @@ const ROSTER_CLASS = {
   function sync() {
     const g = UI.game;
     if (!g) return;
+    if (!UI.cellEls || UI.cellEls.length !== C.W * C.H || UI.boardW !== C.W || UI.boardH !== C.H) {
+      buildCells();
+    }
     g.units.forEach(x => {
       if (x.obitoHuman == null && unitSkills(x).some(sk => sk.id === 'obitoKamui')) {
         x.obitoHuman = !UI.pvp && isLocalUnit(x) && !UI.demo && !UI.autoBattle && !UI.autoplay;
@@ -47874,9 +48559,26 @@ const ROSTER_CLASS = {
       const isCur = g.current === u;
       const granted = UI.grantedIds && UI.grantedIds.has(u.id);
       const done = !isCur && (i < g.qIndex || u.dead || u.removed || (g.timeStop && u.id !== g.timeStop.ownerId && i < g.qIndex));
+      const reserve = (g.ffa && g.ffaKind === 'masterGrail' && g.masterReserves) ? g.masterReserves[u.team] : null;
+      const reserveTag = (reserve && !reserve.deployed && reserve.masterKey && WX.UNITS[reserve.masterKey])
+        ? '（' + WX.UNITS[reserve.masterKey].name + '）' : '';
+      let assassinMark = '';
+      let assassinScore = '';
+      if (g.ffa && g.ffaKind === 'assassin' && g.assassinState) {
+        const playerU = g.units.find(x => x && x.team === 'left' && !x.dead && !x.removed && !x.summon);
+        const myT = playerU && g.assassinTargetOf ? g.assassinTargetOf(playerU) : null;
+        if (myT && myT.id === u.id) assassinMark = '🎯 ';
+        assassinScore = ' ★' + fmt(g.assassinScoreOf ? g.assassinScoreOf(u) : 0);
+      } else if (g.ffa && g.ffaKind === 'grailEscape' && g.grailEscape) {
+        const isH = g.isGrailHolder && g.isGrailHolder(u);
+        const hrs = g.grailHoldRoundsOf ? g.grailHoldRoundsOf(u) : 0;
+        const goal = (g.grailEscape && g.grailEscape.goalRounds) || 5;
+        if (isH) assassinMark = '👑 ';
+        if (isH || hrs > 0) assassinScore = ' 👑' + hrs + '/' + goal + 'R';
+      }
       html += '<div class="queue-item ' + (u.team !== 'left' ? 'right' : '') + (isCur ? ' cur' : '') + (granted ? ' granted' : '') + (done ? ' done' : '') + '">' +
-        '<span class="qd"></span><span class="qname">' + esc(u.name) + '</span>' +
-        '<span class="qt">' + (u.downed ? '倒地' : (u.frozen ? '冰冻' : (u.achillesChariot ? '战车 ' + fmt(u.achillesChariotHp) : 'HP ' + fmt(u.hp)))) + '</span></div>';
+        '<span class="qd"></span><span class="qname">' + esc(assassinMark + u.name + reserveTag) + '</span>' +
+        '<span class="qt">' + (u.downed ? '倒地' : (u.frozen ? '冰冻' : (u.achillesChariot ? '战车 ' + fmt(u.achillesChariotHp) : 'HP ' + fmt(u.hp)))) + assassinScore + '</span></div>';
     });
     html += '</div>';
     box.innerHTML = html;
@@ -47884,6 +48586,7 @@ const ROSTER_CLASS = {
 
   function statusChips(u) {
     const chips = [];
+    const g = UI.game;
     if (u.inDungeon) chips.push(['地牢决斗', 'special']);
     else if (u.mustDungeon) chips.push(['地牢点名', 'debuff']);
     if (u.jeep) chips.push(['吉普车', 'special']);
@@ -48020,6 +48723,32 @@ const ROSTER_CLASS = {
     if (u.supermanOrbit) chips.push(['轨道充能中', 'special']);
     if (u.key === 'artoriaRuler' && (u.artoriaChips || 0) > 0) chips.push(['筹码 ×' + u.artoriaChips, 'buff']);
     if (u.key === 'shikiVoid' && (u.voidStacks || 0) > 0) chips.push(['空 ' + u.voidStacks + '/3', 'buff']);
+    if (u.grailRole === 'servant' && u.grailMasterKey && WX.UNITS[u.grailMasterKey]) {
+      chips.push(['从者 · 御主:' + WX.UNITS[u.grailMasterKey].name, 'buff']);
+    } else if (u.grailRole === 'master') {
+      chips.push(['御主登场', 'buff']);
+    }
+    if (g && g.ffa && g.ffaKind === 'grailEscape' && g.grailEscape) {
+      const hrs = g.grailHoldRoundsOf ? g.grailHoldRoundsOf(u) : 0;
+      const goal = (g.grailEscape && g.grailEscape.goalRounds) || 5;
+      if (g.isGrailHolder && g.isGrailHolder(u)) {
+        chips.push(['👑 持杯中 ' + hrs + '/' + goal + 'R · 限移2格', 'buff']);
+      } else if (hrs > 0) {
+        chips.push(['累计持杯 ' + hrs + '/' + goal + 'R', 'buff']);
+      }
+    }
+    if (g && g.ffa && g.ffaKind === 'assassin' && g.assassinState) {
+      const sc = g.assassinScoreOf ? g.assassinScoreOf(u) : 0;
+      chips.push(['积分 ' + fmt(sc) + '/5', 'buff']);
+      if (u.team === 'left') {
+        const mt = g.assassinTargetOf ? g.assassinTargetOf(u) : null;
+        if (mt) chips.push(['🎯 目标:' + mt.name, 'debuff']);
+      } else {
+        const pu = g.units.find(x => x && x.team === 'left' && !x.dead && !x.removed && !x.summon);
+        const mt = pu && g.assassinTargetOf ? g.assassinTargetOf(pu) : null;
+        if (mt && mt.id === u.id) chips.push(['🎯 你的契约目标', 'debuff']);
+      }
+    }
     if (UI.game && u.artoriaDrawDoubleRound >= UI.game.round) chips.push(['抽签×2', 'buff']);
     if (UI.game && u.artoriaDrawHalfRound >= UI.game.round) chips.push(['抽签×0.5', 'debuff']);
     if (u.painCombo > 0) chips.push(['万象天引 ' + u.painCombo + '/3', 'special']);
@@ -48267,6 +48996,13 @@ const ROSTER_CLASS = {
       if (UI.grantedIds && UI.grantedIds.has(u.id)) cls += ' granted';
       if (cur === u) cls += ' current';
       if (targets.has(u.id)) cls += ' targetable';
+      const assassinPlayerU = (g.ffa && g.ffaKind === 'assassin' && g.assassinState)
+        ? g.units.find(x => x && x.team === 'left' && !x.dead && !x.removed && !x.summon) : null;
+      const assassinMyTarget = assassinPlayerU && g.assassinTargetOf ? g.assassinTargetOf(assassinPlayerU) : null;
+      const isMyAssassinTarget = !!(assassinMyTarget && assassinMyTarget.id === u.id);
+      const isGrailH = !!(g.isGrailHolder && g.isGrailHolder(u));
+      if (isMyAssassinTarget) cls += ' assassin-target';
+      if (isGrailH) cls += ' grail-holder';
       if (UI.pending && UI.pending.targetId === u.id) cls += ' selected';
       el.className = cls;
 
@@ -48290,6 +49026,8 @@ const ROSTER_CLASS = {
       }
 
       const badges = [];
+      if (isGrailH) badges.push('<span class="badge shield">👑</span>');
+      if (isMyAssassinTarget) badges.push('<span class="badge bomb">🎯</span>');
       if (u.inDungeon) badges.push('<span class="badge stealth">地</span>');
       if (u.jeep) badges.push('<span class="badge shield">吉</span>');
       if (u.carriedBy) badges.push('<span class="badge shield">背</span>');
@@ -48446,9 +49184,11 @@ const ROSTER_CLASS = {
         return;
       }
       const zoneOk = cur && (cur.inDungeon ? g.isDungeonCell(x, y) : !g.isDungeonCell(x, y));
-      const slowOk = !cur || ((cur.slowUntil || 0) < g.round && (cur.aizenSlowUntil || 0) < g.round) || g.distXY(cur, x, y) <= 1;
+      const slowOk = !cur || (((cur.slowUntil || 0) < g.round && (cur.aizenSlowUntil || 0) < g.round) || g.distXY(cur, x, y) <= 1);
+      const grailMoveOk = !cur || !g.isGrailHolder || !g.isGrailHolder(cur) || g.distXY(cur, x, y) <= 2;
       const terrainOk = cur && (!g.isVoidCell || !g.isVoidCell(x, y)) && (!g.isCollapsed || !g.isCollapsed(x, y) || cur.key === 'youngGarp') && (!g.garpCanReach || g.garpCanReach(cur, x, y));
-      if (canMove && zoneOk && slowOk && terrainOk && !occupied.has(x + ',' + y)) d.classList.add('can-move');
+      d.classList.toggle('grail-cell', !!(g.grailEscape && !g.grailEscape.holderId && g.grailEscape.x === x && g.grailEscape.y === y));
+      if (canMove && zoneOk && slowOk && grailMoveOk && terrainOk && !occupied.has(x + ',' + y)) d.classList.add('can-move');
       if (cellSet && cellSet.has(x + ',' + y)) d.classList.add('can-cell-target', 'can-target');
       if (isPlayer && range > 0 && zoneOk && cur && g.distXY(cur, x, y) > 0 && g.distXY(cur, x, y) <= range) {
         d.classList.add('attack-range');
@@ -49865,9 +50605,13 @@ const ROSTER_CLASS = {
     const possessionWinner = g.units.find(u => u.team === winner && !u.dead && !u.removed &&
       u.possessedFrom === 'deathfist');
     const ffaWinner = g.ffa ? g.units.find(u => u.team === winner && !u.dead && !u.removed) : null;
+    const mgWinRes = (g.ffa && g.ffaKind === 'masterGrail' && g.masterReserves && winner !== 'draw') ? g.masterReserves[winner] : null;
+    const mgPairDesc = mgWinRes
+      ? `从者 ${WX.UNITS[mgWinRes.servantKey] ? WX.UNITS[mgWinRes.servantKey].name : mgWinRes.servantKey} / 御主 ${WX.UNITS[mgWinRes.masterKey] ? WX.UNITS[mgWinRes.masterKey].name : mgWinRes.masterKey}`
+      : '';
     const title = winner === 'draw' ? '平局' :
       (possessionWinner ? '死拳套（夺舍）获胜' :
-        (ffaWinner ? (ffaWinner.team === 'left' ? '你获胜' : ffaWinner.name + ' 获胜') :
+        (ffaWinner ? (ffaWinner.team === 'left' ? '你获胜' : ffaWinner.name + (mgWinRes ? ' 阵营获胜' : ' 获胜')) :
           (winner === 'left' ? '蓝方获胜' : '红方获胜')));
     const left = g.units.filter(u => u.team === 'left');
     const right = g.units.filter(u => u.team === 'right');
@@ -49878,7 +50622,18 @@ const ROSTER_CLASS = {
     const aliveAll = g.units.filter(u => !u.dead && !u.removed).length;
     const killsAll = g.units.reduce((s, u) => s + u.kills.length, 0);
     $('#overTitle').textContent = title;
-    if (UI.autoBattle) $('#overText').textContent = '本局由双方 AI 自动完成，可查看并导出完整战报。';
+    if (mgPairDesc) {
+      $('#overText').textContent = (winner === 'left' ? '你的御主与从者阵营获胜：' : '获胜阵营：') + mgPairDesc + (mgWinRes && !mgWinRes.deployed ? '（御主未登场即夺冠）' : '。');
+    } else if (g.ffa && g.ffaKind === 'grailEscape' && g.grailEscape && winner !== 'draw') {
+      const hrs = g.grailHoldRoundsOf ? g.grailHoldRoundsOf(winner) : 0;
+      const goal = g.grailEscape.goalRounds || 5;
+      $('#overText').textContent = (winner === 'left' ? '你' : (ffaWinner ? ffaWinner.name : '胜者')) +
+        (hrs >= goal ? ` 累计持有圣杯度过 ${goal} 个完整轮次，夺宝获胜！` : ` 成为最后存活者赢下圣杯逃杀（累计持杯 ${hrs}/${goal} 轮）。`);
+    } else if (g.ffa && g.ffaKind === 'assassin' && g.assassinState && winner !== 'draw') {
+      const winSc = g.assassinScoreOf ? g.assassinScoreOf(winner) : 0;
+      $('#overText').textContent = (winner === 'left' ? '你' : (ffaWinner ? ffaWinner.name : '胜者')) +
+        (winSc >= 5 ? ` 率先拿到 ${fmt(winSc)} 分，完成暗杀契约获胜！` : ` 成为最后存活者获胜（最终积分 ${fmt(winSc)}/5）。`);
+    } else if (UI.autoBattle) $('#overText').textContent = '本局由双方 AI 自动完成，可查看并导出完整战报。';
     else if (winner === 'draw') $('#overText').textContent = '双方都没能站到最后。';
     else $('#overText').textContent = winner === 'left' ? '你的队伍清除了所有敌人。' : 'AI 的队伍赢下了这场对决。';
     $('#overStats').innerHTML =
@@ -55671,9 +56426,23 @@ const ROSTER_CLASS = {
         startGame([], [], { autoBattle: true, mode, ffaPairs: dualPairs(null), ffaKind: 'dual' });
         return;
       }
+      if (mode === 'masterGrail') {
+        startGame([], [], { autoBattle: true, mode, ffaPairs: dualPairs(null), ffaKind: 'masterGrail' });
+        return;
+      }
       if (mode === 'ffa') {
         const key = randomLineup(1)[0];
         startGame([], [], { autoBattle: true, mode, ffaPairs: ffaLineup(key, UI.opponentPick), ffaKind: 'single' });
+        return;
+      }
+      if (mode === 'assassin') {
+        const key = randomLineup(1)[0];
+        startGame([], [], { autoBattle: true, mode, ffaPairs: ffaLineup(key, UI.opponentPick), ffaKind: 'assassin' });
+        return;
+      }
+      if (mode === 'grailEscape') {
+        const key = randomLineup(1)[0];
+        startGame([], [], { autoBattle: true, mode, ffaPairs: ffaLineup(key, UI.opponentPick).slice(0, 6), ffaKind: 'grailEscape' });
         return;
       }
       const left = randomLineup(n);
@@ -55691,7 +56460,7 @@ const ROSTER_CLASS = {
       if (UI.pvpOpen || UI.pvpRole) return;
       const cfg = MODES[UI.matchMode] || MODES.classic;
       if (UI.selected.size < cfg.min) { toast('至少选择 ' + cfg.min + ' 名单位'); return; }
-      let left = UI.matchMode === 'dual'
+      let left = (UI.matchMode === 'dual' || UI.matchMode === 'masterGrail')
         ? [...UI.selected]
         : WX.ROSTER.filter(k => UI.selected.has(k));
       let right;
@@ -55705,6 +56474,16 @@ const ROSTER_CLASS = {
         }
         return;
       }
+      if (UI.matchMode === 'masterGrail') {
+        const pairs = dualPairs(left);
+        try {
+          startGame([], [], { mode: UI.matchMode, ffaPairs: pairs, ffaKind: 'masterGrail' });
+        } catch (e) {
+          console.error(e);
+          toast('御主圣杯战争启动失败：' + (e && e.message ? e.message : e));
+        }
+        return;
+      }
       if (UI.matchMode === 'ffa') {
         const key = left[0];
         try {
@@ -55712,6 +56491,26 @@ const ROSTER_CLASS = {
         } catch (e) {
           console.error(e);
           toast('单角色圣杯战争启动失败：' + (e && e.message ? e.message : e));
+        }
+        return;
+      }
+      if (UI.matchMode === 'assassin') {
+        const key = left[0];
+        try {
+          startGame([], [], { mode: UI.matchMode, ffaPairs: ffaLineup(key, UI.opponentPick), ffaKind: 'assassin' });
+        } catch (e) {
+          console.error(e);
+          toast('暗杀契约启动失败：' + (e && e.message ? e.message : e));
+        }
+        return;
+      }
+      if (UI.matchMode === 'grailEscape') {
+        const key = left[0];
+        try {
+          startGame([], [], { mode: UI.matchMode, ffaPairs: ffaLineup(key, UI.opponentPick).slice(0, 6), ffaKind: 'grailEscape' });
+        } catch (e) {
+          console.error(e);
+          toast('圣杯逃杀启动失败：' + (e && e.message ? e.message : e));
         }
         return;
       }
